@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Azure Virtual Desktop | Pooled Desktops, FSLogix & Autoscale</title>
+<meta name="description" content="A pooled Azure Virtual Desktop lab with Entra-joined Windows 11 multi-session hosts, Azure Files FSLogix profiles, separate Desktop and RemoteApp access, host-pool testing and autoscale configuration.">
+<meta name="theme-color" content="#070b12">
+<style>
+:root{--bg:#070b12;--bg2:#0b1220;--panel:#0e1726;--line:#1e2d44;--line2:#2a3d59;--ink:#eaf2fb;--ink2:#a8bdd6;--az:#0078d4;--az2:#4cc2ff;--cy:#50e6ff;--ok:#3ddc97;--warn:#ffb454;--bad:#ff8383}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Segoe UI",Inter,-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--az2);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1120px,calc(100% - 44px));margin:0 auto}
+.hero{padding:30px 0 42px;background:radial-gradient(900px 360px at 8% -18%,rgba(0,120,212,.3),transparent 70%),radial-gradient(800px 330px at 92% 0,rgba(80,230,255,.1),transparent 68%);border-bottom:1px solid var(--line)}
+.banner{display:block;width:100%;height:auto;border:1px solid #243a58;border-radius:18px;box-shadow:0 22px 60px rgba(0,0,0,.34)}
+.hero-copy{padding:26px 4px 0}.eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#7fa6c9;font-weight:700;margin:0 0 10px}.hero h1{font-size:clamp(28px,4.1vw,44px);line-height:1.12;letter-spacing:-.035em;margin:0 0 12px;font-weight:750;background:linear-gradient(180deg,#fff 25%,#a9cdf0);-webkit-background-clip:text;background-clip:text;color:transparent}.sub{font-size:clamp(15px,1.55vw,18px);color:var(--ink2);max-width:78ch;margin:0 0 18px}.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line2);color:#c2d2e6;background:rgba(255,255,255,.035)}.chip.blue{border-color:rgba(76,194,255,.5);background:rgba(0,120,212,.16);color:#bfe8ff}
+nav{position:sticky;top:0;z-index:5;background:rgba(7,11,18,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:22px;overflow:auto;padding-top:13px;padding-bottom:13px;white-space:nowrap}nav a{font-size:12.5px;color:#9eb8d1;font-weight:650}nav a:hover{color:#fff;text-decoration:none}
+section{padding:48px 0;border-bottom:1px solid var(--line)}h2{font-size:24px;letter-spacing:-.02em;margin:0 0 5px;font-weight:700}h3{font-size:17px;margin:0 0 8px}p.lead{font-size:15px;color:var(--ink2);margin:0 0 22px;max-width:85ch}.muted{color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}.stat{padding:18px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008))}.stat strong{display:block;font-size:25px;line-height:1.1;color:#d9f2ff}.stat span{font-size:12px;color:#8eabc8}
+.panel{background:linear-gradient(180deg,#0d1929,#091321);border:1px solid var(--line);border-radius:16px;padding:14px;overflow:hidden}.panel img{display:block;width:100%;height:auto;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{border:1px solid var(--line);border-radius:15px;padding:19px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.008))}.card .kicker{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#72bfe8;font-weight:700;margin-bottom:8px}.card p{font-size:14px;color:var(--ink2);margin:7px 0 0}.phase{display:grid;grid-template-columns:58px 1fr;gap:16px;border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 12px;background:rgba(255,255,255,.018)}.num{width:42px;height:42px;border-radius:12px;background:#0e3151;border:1px solid #255780;color:#73d1ff;display:grid;place-items:center;font-size:13px;font-weight:800}.phase p{margin:2px 0 0;color:var(--ink2);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 0}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#90b8d8;font-weight:700}td{color:#c4d4e5}td:first-child{color:#edf5fc;font-weight:600}.status{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}.pass{color:var(--ok);border-color:rgba(61,220,151,.3)}.partial{color:var(--warn);border-color:rgba(255,180,84,.35)}.test{color:#83cfff;border-color:rgba(76,194,255,.35)}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.shot{margin:0;border:1px solid var(--line);border-radius:14px;padding:9px;background:#0b1421;cursor:zoom-in;transition:transform .18s,border-color .18s}.shot:hover{transform:translateY(-2px);border-color:#3977a6}.shot img{width:100%;height:180px;object-fit:contain;background:#060a10;border-radius:8px;display:block}.shot figcaption{padding:10px 4px 3px;font-size:12.5px;color:#a8bdd6;line-height:1.45}.shot b{display:block;color:#eaf2fb;font-size:13px;margin-bottom:3px}
+.note{border-left:3px solid var(--warn);padding:12px 15px;background:rgba(255,180,84,.06);border-radius:0 10px 10px 0;color:#d7d9df;font-size:14px;margin:16px 0}.good{border-left-color:var(--ok);background:rgba(61,220,151,.05)}.cost{font-size:14px;color:#c8d7e7}.cost strong{font-size:28px;color:#eaf7ff}.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.links a{border:1px solid var(--line2);border-radius:10px;padding:9px 13px;font-size:13px;font-weight:650;background:#0d1a2a}.links a:hover{background:#10243a;text-decoration:none;border-color:#4387b9}
+footer{padding:34px 0 55px;color:#6e8aa6;font-size:12.5px}#lightbox{position:fixed;inset:0;background:rgba(2,6,11,.94);display:none;align-items:center;justify-content:center;padding:25px;z-index:20;cursor:zoom-out}#lightbox.open{display:flex}#lightbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.7)}#lightbox button{position:absolute;top:18px;right:22px;background:#15263a;color:#fff;border:1px solid #45617e;border-radius:999px;padding:8px 12px;cursor:pointer}
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{width:calc(100% - 30px)}.hero{padding-top:15px}.banner{border-radius:10px}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:21px}.gallery{grid-template-columns:1fr}.shot img{height:auto;max-height:260px}.phase{grid-template-columns:44px 1fr;padding:14px;gap:10px}section{padding:38px 0}table{font-size:12px}th,td{padding:9px 7px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shot{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <img class="banner" src="../images/banner.png" alt="Azure Virtual Desktop project banner">
+  <div class="hero-copy">
+    <p class="eyebrow">Microsoft Azure · Hands-on infrastructure project</p>
+    <h1>Pooled Windows 11 desktops, roaming FSLogix profiles and on-demand capacity</h1>
+    <p class="sub">A two-host Azure Virtual Desktop lab using Microsoft Entra ID, separate Desktop and RemoteApp entitlements, Azure Files profile storage, host-pool operations, diagnostics and a power-management scaling plan.</p>
+    <div class="chips"><span class="chip blue">East US</span><span class="chip">29 implementation steps</span><span class="chip">12 selected screenshots</span><span class="chip">Pooled host pool</span><span class="chip">Evidence gaps documented</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><strong>2</strong><span>Windows 11 multi-session hosts</span></div>
+    <div class="stat"><strong>4</strong><span>Microsoft Entra security groups</span></div>
+    <div class="stat"><strong>1</strong><span>Azure Files share for FSLogix</span></div>
+    <div class="stat"><strong>3</strong><span>Operational areas tested: sessions, startup, monitoring</span></div>
+  </div>
+</div></header>
+<nav><div class="wrap"><a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#implementation">Implementation</a><a href="#results">Results</a><a href="#evidence">Evidence</a><a href="#gaps">Evidence gaps</a><a href="#cost">Cost</a><a href="#documents">Documents</a></div></nav>
+
+<section id="overview"><div class="wrap">
+  <h2>Project overview</h2>
+  <p class="lead">The goal is to manage a desktop service instead of separate employee devices: users authenticate centrally, receive only the desktop or applications assigned to their group, and keep their profile when the session lands on another host.</p>
+  <div class="grid">
+    <article class="card"><div class="kicker">Identity and access</div><h3>Microsoft Entra joined</h3><p>Both session hosts use cloud identity rather than an Active Directory domain. Separate security groups drive the Desktop and RemoteApp application-group assignments.</p></article>
+    <article class="card"><div class="kicker">User profile</div><h3>FSLogix on Azure Files</h3><p>Profile containers are designed to roam between pooled hosts through an Azure Files share protected by identity-based access and share permissions.</p></article>
+    <article class="card"><div class="kicker">Host pool behavior</div><h3>Shared session capacity</h3><p>Breadth-first and depth-first placement, maximum session limits and drain mode are part of the hands-on validation.</p></article>
+    <article class="card"><div class="kicker">Operations</div><h3>Start and scale with demand</h3><p>Start VM on Connect and a power-management scaling plan are configured alongside Log Analytics diagnostics. Autoscaling remains marked In test in the source report.</p></article>
+  </div>
+</div></section>
+
+<section id="architecture"><div class="wrap">
+  <h2>Architecture</h2>
+  <p class="lead">The AVD service handles brokering and entitlement checks. Session hosts stay on a private subnet, while FSLogix profile data and monitoring are delivered by supporting Azure services.</p>
+  <div class="panel"><img src="../images/architecture.svg" alt="Azure Virtual Desktop architecture diagram"></div>
+  <div class="note">The diagram reflects the intended lab layout. The original evidence still needs a live-state recheck for the NSG/subnet association, Azure Files network restriction, Entra Kerberos enablement and the final scaling schedule.</div>
+</div></section>
+
+<section id="implementation"><div class="wrap">
+  <h2>Implementation path</h2>
+  <p class="lead">The original lab is organized into 29 steps. This site groups those steps by purpose; the complete step-by-step sequence and configuration values are in the implementation document.</p>
+  <div class="phase"><div class="num">01</div><div><h3>Identity and network foundation</h3><p>Verify subscription → create Entra security groups → resource group → VNet and subnet → NSG with RDP deny → Microsoft.Storage service endpoint.</p></div></div>
+  <div class="phase"><div class="num">02</div><div><h3>Host pool and session hosts</h3><p>Create pooled host pool → deploy two Entra-joined Windows 11 multi-session hosts → verify registration → assign Virtual Machine User Login.</p></div></div>
+  <div class="phase"><div class="num">03</div><div><h3>Desktop and RemoteApp delivery</h3><p>Create workspace → assign Desktop users → test desktop → create RemoteApp group → publish two applications → assign RemoteApp users → test user separation.</p></div></div>
+  <div class="phase"><div class="num">04</div><div><h3>Azure Files and FSLogix</h3><p>Create storage account and 50 GiB file share → restrict storage networking → enable Entra Kerberos and tenant consent → set share RBAC and ACLs → configure FSLogix on both hosts → test persistence.</p></div></div>
+  <div class="phase"><div class="num">05</div><div><h3>Host-pool operations</h3><p>Compare breadth-first/depth-first → test session limits and drain mode → enable Start VM on Connect and its RBAC assignment.</p></div></div>
+  <div class="phase"><div class="num">06</div><div><h3>Monitoring, autoscale and closeout</h3><p>Create Log Analytics workspace → route AVD diagnostics → investigate connection logs → create scaling plan → observe host power-state transitions → verify network security.</p></div></div>
+  <div class="links"><a href="IMPLEMENTATION.md">Open the 29-step implementation guide →</a></div>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <h2>Reported validation results</h2>
+  <p class="lead">The table below reflects the supplied lab report. Status is not upgraded when the screenshot set does not independently show the final state.</p>
+  <table>
+    <thead><tr><th>Area</th><th>Reported result</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Host pool</td><td>Two session hosts registered and Available.</td><td><span class="status pass">Pass</span></td></tr>
+      <tr><td>Entra join</td><td>Both hosts joined to Microsoft Entra ID; no domain controller.</td><td><span class="status pass">Pass</span></td></tr>
+      <tr><td>Desktop and RemoteApp</td><td>Separate user groups received their assigned resources.</td><td><span class="status pass">Pass*</span></td></tr>
+      <tr><td>Load balancing</td><td>Depth-first view shows 0 sessions on host 0 and 2 on host 1.</td><td><span class="status pass">Pass</span></td></tr>
+      <tr><td>FSLogix</td><td>VHDX creation and cross-host profile persistence recorded as successful.</td><td><span class="status pass">Pass*</span></td></tr>
+      <tr><td>Start VM on Connect</td><td>Host powered on after a connection request, according to the report.</td><td><span class="status pass">Pass*</span></td></tr>
+      <tr><td>Network security</td><td>No public IPs and an inbound TCP/3389 deny rule reported.</td><td><span class="status pass">Pass*</span></td></tr>
+      <tr><td>Monitoring</td><td>Diagnostic setting configured; initial `WVDErrors` query was empty.</td><td><span class="status partial">Partial</span></td></tr>
+      <tr><td>Autoscaling</td><td>Plan configured and assigned, but schedule / runtime verification is incomplete.</td><td><span class="status test">In test</span></td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="font-size:12px">* Reported Pass; the selected screenshots do not independently prove every part of the test. Review the full <a href="TEST-RESULTS.md">test matrix</a>.</p>
+</div></section>
+
+<section id="evidence"><div class="wrap">
+  <h2>Selected evidence</h2>
+  <p class="lead">Twelve captures were selected from the original archive, rather than publishing every screenshot. Click an image to inspect it. Browser chrome was removed and visible identifiers were blurred where needed.</p>
+  <div class="gallery">
+    <figure class="shot"><img src="../images/evidence/entra-security-groups.jpg" alt="Microsoft Entra security groups"><figcaption><b>Microsoft Entra groups</b>Desktop, RemoteApp and storage-admin security groups.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/windows-app-desktop-resource.jpg" alt="Windows App device resource card"><figcaption><b>Windows App desktop</b>User-facing published desktop resource.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/remoteapp-published-apps.jpg" alt="RemoteApp group application list"><figcaption><b>RemoteApp group</b>Captured list shows Notepad and Task Manager; the guide says Notepad and Paint.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/azure-files-selected-network.jpg" alt="Azure Files selected network access"><figcaption><b>Azure Files networking</b>Selected-network access is shown in this capture.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/azure-files-rbac-role-selection.jpg" alt="Azure Files share RBAC role assignment"><figcaption><b>Share RBAC configuration</b>Elevated Contributor selected for the storage-admin group; review-stage capture.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/depth-first-session-host-distribution.jpg" alt="Depth-first session host distribution"><figcaption><b>Depth-first sessions</b>Two sessions on `avd-host-1`, none on `avd-host-0`.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/host-pool-session-limit.jpg" alt="AVD host pool max session limit"><figcaption><b>Session limit</b>Depth-first mode with maximum session limit set to 1.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/start-vm-on-connect-role-review.jpg" alt="Start VM on Connect role assignment review"><figcaption><b>Start VM on Connect RBAC</b>Role-review screenshot with IDs redacted.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/log-analytics-workspace-review.jpg" alt="Log Analytics workspace creation review"><figcaption><b>Log Analytics workspace</b>`law-marwan-avd` in East US.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/avd-diagnostic-setting-review.jpg" alt="AVD diagnostic setting"><figcaption><b>Diagnostic setting</b>`allLogs` and the Log Analytics destination are selected.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/log-analytics-empty-query-result.jpg" alt="Log Analytics query returned no rows"><figcaption><b>Monitoring query</b>No rows for the chosen time range; monitoring stays Partial.</figcaption></figure>
+    <figure class="shot"><img src="../images/evidence/scaling-plan-review-sunday-evidence.jpg" alt="Scaling plan review showing Sunday schedule"><figcaption><b>Scaling-plan review</b>Plan enabled and assigned, but the schedule shown repeats on Sunday.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="gaps"><div class="wrap">
+  <h2>Evidence gaps worth fixing</h2>
+  <p class="lead">The written guide and screenshots are not perfectly aligned. These are explicit follow-up checks, not defects hidden in footnotes.</p>
+  <div class="note"><strong>RemoteApp:</strong> the written target says Notepad + Paint; the captured group lists Notepad + Task Manager. Verify the actual final application set.</div>
+  <div class="note"><strong>Entra Kerberos:</strong> an intermediate identity-based-access screen still shows Disabled. The report says the tenant-consent issue was fixed later, but a final enabled-state screenshot is missing.</div>
+  <div class="note"><strong>Azure Files network rules:</strong> one screenshot shows selected networks while another overview appears to show all networks. Recheck the live Networking blade before relying on the storage restriction.</div>
+  <div class="note"><strong>NSG / RDP:</strong> the report says the deny rule and subnet association were added late; the selected screenshots do not show the final rule and association together.</div>
+  <div class="note"><strong>Autoscale:</strong> the intended schedule is described as weekdays, but the final screenshot displays Sunday. The report itself marks autoscaling “In test”.</div>
+  <div class="note"><strong>FSLogix proof:</strong> the source report records VHDX creation and cross-host persistence as Pass, but the selected images do not include a direct final VHDX/profile verification capture.</div>
+  <p class="muted" style="font-size:13px">The detailed evidence matrix is available in <a href="TEST-RESULTS.md">TEST-RESULTS.md</a>; troubleshooting notes are in <a href="TROUBLESHOOTING.md">TROUBLESHOOTING.md</a>.</p>
+</div></section>
+
+<section id="cost"><div class="wrap">
+  <h2>Illustrative compute model</h2>
+  <p class="lead">The source report compares two hosts running all month with two hosts running only during an assumed working window. The rate is illustrative, not a current quote or measured invoice.</p>
+  <div class="grid">
+    <article class="card"><div class="kicker">Always on</div><p class="cost"><strong>$277</strong><br>Approx. monthly compute at 2 × 730 hours and $0.19 / VM-hour.</p></article>
+    <article class="card"><div class="kicker">Work-hours assumption</div><p class="cost"><strong>$84</strong><br>Approx. monthly compute at 2 × 220 hours and $0.19 / VM-hour.</p></article>
+  </div>
+  <div class="note good">Approximate reduction: about 70% in the compute-only model. OS disks, Azure Files, Log Analytics, networking and licensing are excluded. Use the <a href="https://azure.microsoft.com/pricing/calculator/">Azure Pricing Calculator</a> for a current estimate.</div>
+  <a href="COST-ANALYSIS.md">Read the full cost assumptions →</a>
+</div></section>
+
+<section id="documents"><div class="wrap">
+  <h2>Project documents</h2>
+  <p class="lead">The repository includes the full implementation sequence, test evidence, troubleshooting record, cost notes and a separate cleanup runbook.</p>
+  <div class="links">
+    <a href="IMPLEMENTATION.md">29-step implementation guide →</a>
+    <a href="TEST-RESULTS.md">Test results & evidence →</a>
+    <a href="TROUBLESHOOTING.md">Troubleshooting →</a>
+    <a href="COST-ANALYSIS.md">Cost analysis →</a>
+    <a href="CLEANUP.md">Cleanup procedure →</a>
+    <a href="REFERENCES.md">Microsoft references →</a>
+    <a href="GITHUB-METADATA.md">GitHub description & topics →</a>
+    <a href="PUBLISH.md">Publish to GitHub →</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Built from the supplied Azure Virtual Desktop lab guide and screenshot archive. Twelve screenshots were selected and screened; intermediate or conflicting states remain documented as evidence gaps. Lab-scale demonstration — verify current Azure requirements before production use.</div></footer>
+<div id="lightbox" aria-label="Screenshot preview"><button type="button" id="closeLightbox">Close ✕</button><img alt="Expanded screenshot"></div>
+<script>
+(()=>{
+  const lb=document.getElementById('lightbox');
+  const preview=lb.querySelector('img');
+  document.querySelectorAll('.shot img').forEach(img=>img.addEventListener('click',()=>{preview.src=img.src;preview.alt=img.alt;lb.classList.add('open')}));
+  const close=()=>lb.classList.remove('open');
+  document.getElementById('closeLightbox').addEventListener('click',close);
+  lb.addEventListener('click',e=>{if(e.target===lb)close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+})();
+</script>
+</body>
+</html>
